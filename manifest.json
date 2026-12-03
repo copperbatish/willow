@@ -1,0 +1,28 @@
+{
+  "name": "Willow",
+  "short_name": "Willow",
+  "description": "Willow – a web proxy in your browser.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#10201a",
+  "theme_color": "#10201a",
+  "icons": [
+    {
+      "src": "/images/clone/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/images/clone/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "/images/clone/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
