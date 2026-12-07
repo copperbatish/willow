@@ -75,6 +75,7 @@ nav button{font-weight:500}nav button.on{background:rgba(var(--accent-rgb),.1)!i
  <section id="s-desktop"><h1>Desktop</h1><p class="sub">Wallpaper and icons. You can also drag icons around on the desktop.</p>
   <div class="card">
    <div class="row"><div><div class="t">Wallpaper</div></div><div class="ctl"><div class="seg" id="wallmode"></div></div></div>
+   <div class="row" id="r-wallgal" style="display:block"><div class="t" style="margin-bottom:10px">Gallery</div><div id="wallgal" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:10px"></div></div>
    <div class="row" id="r-wallcolor"><div><div class="t">Solid color</div></div><input type="color" id="wallcolor"></div>
    <div class="row" id="r-wallfit"><div><div class="t">Image fit</div><div class="d">Fill crops to cover the screen; Fit shows the whole image.</div></div><div class="ctl"><div class="seg" id="wallfit"></div></div></div>
    <div class="row" id="r-wallimg"><div><div class="t">Custom image</div><div class="d" id="wallinfo">Kept at full quality on this device. Works on iPad, phones and computers.</div></div><div class="ctl auto"><input type="file" id="wallfile" accept="image/*" hidden><button class="btn" id="wallpick">Choose…</button></div></div>
@@ -106,6 +107,9 @@ nav button{font-weight:500}nav button.on{background:rgba(var(--accent-rgb),.1)!i
  </section>
  <section id="s-browser"><h1>Browser</h1><p class="sub">Defaults for the Web Browser app.</p>
   <div class="card"><div class="row"><div><div class="t">Search engine</div><div class="d">Used when you type something that isn’t a URL.</div></div><div class="ctl"><select id="engine"></select></div></div></div></section>
+ <section id="s-tv"><h1>TV</h1><p class="sub">Casting or mirroring to a TV.</p>
+  <div class="card"><div class="row"><div><div class="t">🫥 Video Cloak</div><div class="d">When you cast or mirror to a TV (AirPlay, Chromecast and more), the TV plays a video you choose while you keep using Herb.</div></div><button class="btn" id="vcopen">Open</button></div></div>
+  <p class="sub" style="margin-top:14px;text-align:center">Part of the Cardboard series</p></section>
  <section id="s-privacy"><h1>Privacy</h1><p class="sub">Cloaking and panic button.</p>
   <div class="card"><div class="row"><div><div class="t">about:blank cloak</div><div class="d">Opens Herb inside an about:blank tab and sends this tab elsewhere.</div></div><button class="btn" id="cloak">Launch</button></div>
    <div class="row"><div><div class="t">Launch in about:blank</div><div class="d">Every time Herb opens, the first click moves it into an about:blank tab and sends this tab to the panic URL. Allow popups for Herb.</div></div><button class="sw" data-k="autoBlank"></button></div>
@@ -128,11 +132,11 @@ nav button{font-weight:500}nav button.on{background:rgba(var(--accent-rgb),.1)!i
   <div class="card"><div class="about"><span id="alogo"></span><div><div class="t" style="font-size:18px">Herb</div><div class="d muted">A desktop in your browser · Ultraviolet + BareMux + Epoxy</div></div></div>
    <div class="row"><div><div class="t">Reset all settings</div><div class="d">Restores themes, taskbar and desktop options.</div></div><button class="btn ghost" id="reset">Reset</button></div></div></section>
 </main>
-<script src="/js/herb-settings.js"></script><script src="/js/icons.js"></script><script src="/js/wisp-config.js"></script>
+<script src="/js/herb-settings.js"></script><script src="/js/wallpapers.js"></script><script src="/js/icons.js"></script><script src="/js/wisp-config.js"></script>
 <script>
 (function(){
 var $=function(i){return document.getElementById(i)}, S=HerbSettings, I=HerbIcons.glyph;
-var SECTIONS=[['interface','Interface','ui'],['appearance','Appearance','appearance'],['desktop','Desktop','apps'],['taskbar','Taskbar','settings'],['proxy','Proxy','proxy'],['browser','Browser','browser'],['privacy','Privacy','shield'],['faq','Help & FAQ','search'],['about','About','info']];
+var SECTIONS=[['interface','Interface','ui'],['appearance','Appearance','appearance'],['desktop','Desktop','apps'],['taskbar','Taskbar','settings'],['proxy','Proxy','proxy'],['browser','Browser','browser'],['tv','TV','movies'],['privacy','Privacy','shield'],['faq','Help & FAQ','search'],['about','About','info']];
 if(window.HERB_CLONE)SECTIONS=SECTIONS.filter(function(x){return['interface','desktop','taskbar'].indexOf(x[0])<0});   // clones: no layout/desktop/taskbar pages (left in the page, just not reachable)
 SECTIONS.forEach(function(s){var b=document.createElement('button');b.dataset.s=s[0];b.innerHTML=I(s[2],18)+s[1];b.onclick=function(){show(s[0])};$('nav').appendChild(b)});
 function show(id){document.querySelectorAll('section').forEach(function(e){e.classList.toggle('on',e.id==='s-'+id)});document.querySelectorAll('nav button').forEach(function(b){b.classList.toggle('on',b.dataset.s===id)})}
@@ -154,9 +158,15 @@ accents();
 seg('radius','winRadius',[['square','Square'],['soft','Soft'],['round','Round']]);
 document.querySelectorAll('.sw').forEach(function(b){var k=b.dataset.k;b.classList.toggle('on',!!S.get(k));b.onclick=function(){var v=!S.get(k);S.set(k,v);b.classList.toggle('on',v)}});
 // desktop
-seg('wallmode','wallMode',[['theme','Theme'],['aurora','Aurora'],['color','Color'],['image','Image']]);
-function wallRows(){var m=S.get('wallMode');$('r-wallcolor').style.display=m==='color'?'flex':'none';$('r-wallimg').style.display=m==='image'?'flex':'none';$('r-wallfit').style.display=m==='image'?'flex':'none'}
+seg('wallmode','wallMode',[['theme','Theme'],['aurora','Aurora'],['gallery','Gallery'],['color','Color'],['image','Image']]);
+function wallRows(){var m=S.get('wallMode');$('r-wallgal').style.display=m==='gallery'?'block':'none';$('r-wallcolor').style.display=m==='color'?'flex':'none';$('r-wallimg').style.display=m==='image'?'flex':'none';$('r-wallfit').style.display=m==='image'?'flex':'none'}
 $('wallmode').addEventListener('click',function(){setTimeout(wallRows,0)});wallRows();
+function wallGal(){var g=$('wallgal');if(!g||!window.HerbWalls)return;var cur=S.get('wallPreset');g.innerHTML='';HerbWalls.list.forEach(function(w){var b=document.createElement('button');b.title=w.name;
+  b.style.cssText='aspect-ratio:16/10;border-radius:10px;border:2px solid '+(w.id===cur?'rgb(var(--accent-rgb))':'transparent')+';background:'+w.css+';background-size:cover;cursor:pointer;position:relative;padding:0;overflow:hidden';
+  b.innerHTML='<span style="position:absolute;left:0;right:0;bottom:0;padding:3px 6px;font-size:11px;color:#fff;background:linear-gradient(transparent,rgba(0,0,0,.6));text-align:left">'+w.name+'</span>';
+  b.onclick=function(){S.set('wallPreset',w.id);S.set('wallMode','gallery');seg('wallmode','wallMode',[['theme','Theme'],['aurora','Aurora'],['gallery','Gallery'],['color','Color'],['image','Image']]);wallRows();wallGal()};g.appendChild(b)})}
+wallGal();
+$('vcopen').onclick=function(){var C=null;try{C=window.top.HerbCloak}catch(e){}if(C)C.openSettings();else location.href='/apps/cloak.html'};
 $('wallcolor').value=S.get('wallColor');$('wallcolor').oninput=function(){S.set('wallColor',this.value)};
 $('wallpick').onclick=function(){$('wallfile').click()};
 $('wallfile').onchange=function(){var f=this.files[0];if(!f)return;
@@ -164,7 +174,7 @@ $('wallfile').onchange=function(){var f=this.files[0];if(!f)return;
   $('wallinfo').textContent='Saving…';
   // keep the original file: no canvas, no resize, no JPEG re-encode
   HerbSettings.wall.put(f).then(function(){try{localStorage.setItem('herb.wallver',String(Date.now()));localStorage.removeItem('herb.wallimg')}catch(e){}
-    S.set('wallMode','image');seg('wallmode','wallMode',[['theme','Theme'],['aurora','Aurora'],['color','Color'],['image','Image']]);wallRows();$('wallpick').textContent='Change…';wallInfo()},
+    S.set('wallMode','image');seg('wallmode','wallMode',[['theme','Theme'],['aurora','Aurora'],['gallery','Gallery'],['color','Color'],['image','Image']]);wallRows();$('wallpick').textContent='Change…';wallInfo()},
     function(e){$('wallinfo').textContent='Couldn’t save the image ('+(e&&e.message||'storage blocked')+').'})};
 function wallInfo(){HerbSettings.wall.get().then(function(b){if(!b)return;var u=URL.createObjectURL(b),im=new Image();im.onload=function(){$('wallinfo').textContent='Full quality: '+im.naturalWidth+' × '+im.naturalHeight+', '+(b.size/1048576).toFixed(1)+' MB, stored on this device.';URL.revokeObjectURL(u)};im.onerror=function(){$('wallinfo').textContent='Saved ('+(b.size/1048576).toFixed(1)+' MB), but this browser can’t display this image format.';URL.revokeObjectURL(u)};im.src=u})}
 wallInfo();

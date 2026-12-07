@@ -13,7 +13,7 @@
   var CDN_BASE = 'https://cdn.jsdelivr.net/gh/copperbatish/Herb@main', RAW_BASE = 'https://raw.githubusercontent.com/copperbatish/Herb/main';
   var CF_HOST = 'https://herb.copperbat3.workers.dev';   // Cloudflare Worker: the site + games as real pages (see scripts/build-cloudflare.js)
   var VM_HOST_RE = /(^|\.)(nip\.io|duckdns\.org|twilightparadox\.com|trycloudflare\.com|workers\.dev)$/;   // hosts that serve this site AND /api/herb-ai
-  var CDN_JSON = { '/games/games.json': '/games/games.json', '/apps/shows.json': '/shows.json' }, REPO_OF = {};
+  var CDN_JSON = { '/games/games.json': '/games/games.json', '/games/genres.json': '/games/genres.json', '/apps/shows.json': '/shows.json' }, REPO_OF = {};
   // Servers that serve the Herb pages with a service worker (the Wisp VM under each of its names). Every candidate is probed and the first one
   // that really answers (in this order) is used, so the pages keep loading when one address is blocked or down. Settings gear override comes first.
   var PAGE_HOSTS = [CF_HOST, 'https://129-158-194-64.nip.io', 'https://lightspeedspeed.duckdns.org', 'https://leweirdlink.twilightparadox.com'];
@@ -103,6 +103,11 @@
       return fetch(h + '/api/cloud/me', { cache: 'no-store', signal: ac ? ac.signal : undefined }).then(function () { return true; }, function () { return false; }).then(function (ok) { if (t) clearTimeout(t); return ok; });
     })).then(function (oks) { for (var i = 0; i < c.length; i++) if (oks[i]) { ls('herb.apibase', c[i]); return c[i]; } return ''; });
   }
+  function blobFrame(frame, url) {
+      fetch(url).then(function (r) { if (!r.ok) throw 0; return r.text(); }).then(function (h) {
+        frame.src = URL.createObjectURL(new Blob([rootFix(h)], { type: 'text/html' }));
+      }).catch(function () { frame.srcdoc = '<body style="margin:0;background:#0b1c15;color:#fca5a5;font:14px system-ui;display:flex;align-items:center;justify-content:center;height:100vh">Couldn\u2019t load this app from GitHub.</body>'; });
+  }
   var C = window.HerbConfig = {
     checkVersion: checkVersion,
     single: single, DEFAULT_SERVER_URL: DEFAULT_SERVER_URL,
@@ -136,11 +141,14 @@
     },
     // Static files that live on GitHub (served by jsDelivr, raw.githubusercontent.com as the backup) instead of the Firebase server.
     // jsDelivr serves .html as text/plain: fetch the page, point its root-relative links at the CDN, open it from a blob: URL.
+    // A Herb page inside the launcher (herb.svg / herb.html on jsDelivr). Load it from a real Herb server address when one answers
+    // (no blob: pages, so the launcher works when saved to the Home Screen, like the clones'); jsDelivr + blob only as the fallback.
     htmlFrame: function (frame, url) {
-      fetch(url).then(function (r) { if (!r.ok) throw 0; return r.text(); }).then(function (h) {
-        frame.src = URL.createObjectURL(new Blob([rootFix(h)], { type: 'text/html' }));
-      }).catch(function () { frame.srcdoc = '<body style="margin:0;background:#0b1c15;color:#fca5a5;font:14px system-ui;display:flex;align-items:center;justify-content:center;height:100vh">Couldn\u2019t load this app from GitHub.</body>'; });
+      var path = url.indexOf(server()) === 0 ? url.slice(server().length) : url.replace(/^https?:\/\/[^/]+/, '');
+      pickHost().then(function (host) { if (!host || /cdn\.jsdelivr\.net/.test(host)) throw 0; frame.removeAttribute('srcdoc'); frame.src = host + path; openChip(frame, host + path); })
+        .catch(function () { blobFrame(frame, url); });
     },
+    blobFrame: function (frame, url) { blobFrame(frame, url); },
     pageHost: pickHost, pageHosts: pageHostList,
     cdn: cdnOn,
     asset: function (path) { return cdnOn() ? CDN_BASE + path : path; },
